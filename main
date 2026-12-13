@@ -1,0 +1,381 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local Remote = ReplicatedStorage:FindFirstChild("RHYTHM_Command")
+
+local Prefix = "."
+local MasterUsername = LocalPlayer.Name
+local SelectedBot = "b1"
+local BotCount = 10
+local Logs = {}
+
+local Colors = {
+    Background = Color3.fromRGB(11, 10, 16),
+    Panel = Color3.fromRGB(19, 16, 26),
+    Card = Color3.fromRGB(30, 24, 40),
+    Accent = Color3.fromRGB(168, 85, 247),
+    Text = Color3.fromRGB(243, 239, 248),
+    Muted = Color3.fromRGB(155, 145, 170),
+    Border = Color3.fromRGB(65, 48, 82),
+    Green = Color3.fromRGB(75, 190, 115)
+}
+
+local Existing = PlayerGui:FindFirstChild("RHYTHM")
+if Existing then
+    Existing:Destroy()
+end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "RHYTHM"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(650, 460)
+Main.Position = UDim2.new(0.5, -325, 0.5, -230)
+Main.BackgroundColor3 = Colors.Background
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = Main
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Colors.Border
+MainStroke.Parent = Main
+
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1, 0, 0, 43)
+Top.BackgroundColor3 = Colors.Panel
+Top.BorderSizePixel = 0
+Top.Parent = Main
+
+local TopCorner = Instance.new("UICorner")
+TopCorner.CornerRadius = UDim.new(0, 8)
+TopCorner.Parent = Top
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -60, 1, 0)
+Title.Position = UDim2.fromOffset(15, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "RHYTHM V1"
+Title.TextColor3 = Colors.Accent
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Top
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(35, 30)
+Close.Position = UDim2.new(1, -42, 0, 6)
+Close.BackgroundColor3 = Colors.Card
+Close.Text = "×"
+Close.TextColor3 = Colors.Text
+Close.Font = Enum.Font.GothamBold
+Close.TextSize = 20
+Close.Parent = Top
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 5)
+CloseCorner.Parent = Close
+
+Close.MouseButton1Click:Connect(function()
+    Gui:Destroy()
+end)
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 145, 1, -53)
+Sidebar.Position = UDim2.fromOffset(8, 49)
+Sidebar.BackgroundColor3 = Colors.Panel
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+
+local SideCorner = Instance.new("UICorner")
+SideCorner.CornerRadius = UDim.new(0, 6)
+SideCorner.Parent = Sidebar
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 5)
+SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SideLayout.Parent = Sidebar
+
+local SidePadding = Instance.new("UIPadding")
+SidePadding.PaddingTop = UDim.new(0, 10)
+SidePadding.PaddingLeft = UDim.new(0, 7)
+SidePadding.PaddingRight = UDim.new(0, 7)
+SidePadding.Parent = Sidebar
+
+local Body = Instance.new("ScrollingFrame")
+Body.Size = UDim2.new(1, -170, 1, -65)
+Body.Position = UDim2.fromOffset(160, 53)
+Body.BackgroundTransparency = 1
+Body.BorderSizePixel = 0
+Body.CanvasSize = UDim2.new(0, 0, 0, 0)
+Body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Body.ScrollBarThickness = 4
+Body.ScrollBarImageColor3 = Colors.Border
+Body.Parent = Main
+
+local function Label(parent, text, size, position)
+    local object = Instance.new("TextLabel")
+    object.Size = size
+    object.Position = position
+    object.BackgroundTransparency = 1
+    object.Text = text
+    object.TextColor3 = Colors.Text
+    object.Font = Enum.Font.Gotham
+    object.TextSize = 12
+    object.TextXAlignment = Enum.TextXAlignment.Left
+    object.Parent = parent
+    return object
+end
+
+local function Button(parent, text, callback)
+    local object = Instance.new("TextButton")
+    object.Size = UDim2.new(1, 0, 0, 32)
+    object.BackgroundColor3 = Colors.Card
+    object.BorderSizePixel = 0
+    object.Text = text
+    object.TextColor3 = Colors.Text
+    object.Font = Enum.Font.GothamMedium
+    object.TextSize = 11
+    object.Parent = parent
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = object
+
+    object.MouseButton1Click:Connect(callback)
+    return object
+end
+
+local function ClearBody()
+    Body.CanvasPosition = Vector2.new(0, 0)
+    for _, child in ipairs(Body:GetChildren()) do
+        child:Destroy()
+    end
+end
+
+local function AddLog(message)
+    table.insert(Logs, os.date("%X") .. "  " .. message)
+    if #Logs > 50 then
+        table.remove(Logs, 1)
+    end
+end
+
+local function SendCommand(raw)
+    if LocalPlayer.Name ~= MasterUsername then
+        AddLog("Command denied: not master")
+        return
+    end
+
+    if raw:sub(1, #Prefix) ~= Prefix then
+        return
+    end
+
+    local args = {}
+    for word in raw:sub(#Prefix + 1):gmatch("%S+") do
+        table.insert(args, word)
+    end
+
+    local command = string.lower(args[1] or "")
+    if command == "" then return end
+
+    if command == "dance" and string.lower(args[2] or "") == "stop" then
+        command = "dance-stop"
+        table.remove(args, 2)
+        args[1] = "dance-stop"
+    end
+
+    local bot = string.lower(args[#args] or SelectedBot)
+    local known = {
+        goto = true,
+        tower = true,
+        dance = true,
+        wave = true,
+        laugh = true,
+        cheer = true,
+        follow = true,
+        bring = true,
+        freeze = true,
+        ["dance-stop"] = true
+    }
+
+    if not known[command] then
+        AddLog("Unknown command: " .. command)
+        return
+    end
+
+    if bot ~= "all" and not bot:match("^b%d+$") then
+        bot = SelectedBot
+    end
+
+    Remote = Remote or ReplicatedStorage:FindFirstChild("RHYTHM_Command")
+    if not Remote then
+        AddLog("RHYTHM_Command RemoteEvent not found")
+        return
+    end
+
+    Remote:FireServer({
+        command = command,
+        arguments = args,
+        bot = bot
+    })
+
+    AddLog("Sent: " .. raw)
+end
+
+local function CreateTab(name, callback)
+    Button(Sidebar, name, callback)
+end
+
+local function Dashboard()
+    ClearBody()
+
+    Label(Body, "DASHBOARD", UDim2.fromOffset(300, 25), UDim2.fromOffset(5, 5))
+
+    Label(Body, "MASTER", UDim2.fromOffset(100, 20), UDim2.fromOffset(5, 55))
+    Label(Body, MasterUsername, UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 78))
+
+    Label(Body, "BOT ACCOUNTS", UDim2.fromOffset(200, 20), UDim2.fromOffset(5, 120))
+    Label(Body, "Account slots: " .. BotCount, UDim2.fromOffset(250, 20), UDim2.fromOffset(5, 145))
+
+    Label(Body, "SELECTED BOT: " .. SelectedBot, UDim2.fromOffset(250, 20), UDim2.fromOffset(5, 185))
+
+    Label(Body, "COMMAND FORMAT", UDim2.fromOffset(200, 20), UDim2.fromOffset(5, 230))
+    Label(Body, ".goto PlayerName b1", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 255))
+    Label(Body, ".tower PlayerName all", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 280))
+end
+
+local function Commands()
+    ClearBody()
+
+    Label(Body, "COMMAND INPUT", UDim2.fromOffset(300, 25), UDim2.fromOffset(5, 5))
+
+    local Input = Instance.new("TextBox")
+    Input.Size = UDim2.new(1, -15, 0, 38)
+    Input.Position = UDim2.fromOffset(5, 40)
+    Input.BackgroundColor3 = Colors.Card
+    Input.TextColor3 = Colors.Text
+    Input.PlaceholderText = ".goto PlayerName b1"
+    Input.PlaceholderColor3 = Colors.Muted
+    Input.Font = Enum.Font.Gotham
+    Input.TextSize = 12
+    Input.ClearTextOnFocus = false
+    Input.Parent = Body
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = Input
+
+    local Run = Button(Body, "SEND COMMAND", function()
+        SendCommand(Input.Text)
+        Input.Text = ""
+    end)
+    Run.Position = UDim2.fromOffset(5, 88)
+    Run.Size = UDim2.new(1, -15, 0, 34)
+
+    Label(Body, "Examples", UDim2.fromOffset(200, 20), UDim2.fromOffset(5, 140))
+    Label(Body, ".goto PlayerName b1", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 165))
+    Label(Body, ".tower PlayerName all", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 190))
+    Label(Body, ".dance 1 b1", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 215))
+    Label(Body, ".dance stop b1", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 240))
+    Label(Body, ".wave b1", UDim2.fromOffset(300, 20), UDim2.fromOffset(5, 265))
+end
+
+local function BotAccounts()
+    ClearBody()
+    Label(Body, "BOT ACCOUNTS", UDim2.fromOffset(300, 25), UDim2.fromOffset(5, 5))
+
+    for i = 1, BotCount do
+        local bot = "b" .. i
+        local button = Button(Body, bot .. "  |  Select", function()
+            SelectedBot = bot
+            AddLog("Selected " .. bot)
+            BotAccounts()
+        end)
+        button.Position = UDim2.fromOffset(5, 35 + ((i - 1) * 36))
+        button.Size = UDim2.new(1, -15, 0, 30)
+        if SelectedBot == bot then
+            button.BackgroundColor3 = Colors.Accent
+        end
+    end
+end
+
+local function Settings()
+    ClearBody()
+    Label(Body, "SETTINGS", UDim2.fromOffset(300, 25), UDim2.fromOffset(5, 5))
+
+    Label(Body, "Command Prefix", UDim2.fromOffset(150, 20), UDim2.fromOffset(5, 45))
+
+    local PrefixInput = Instance.new("TextBox")
+    PrefixInput.Size = UDim2.fromOffset(100, 30)
+    PrefixInput.Position = UDim2.fromOffset(5, 70)
+    PrefixInput.BackgroundColor3 = Colors.Card
+    PrefixInput.TextColor3 = Colors.Text
+    PrefixInput.Font = Enum.Font.Gotham
+    PrefixInput.TextSize = 12
+    PrefixInput.Text = Prefix
+    PrefixInput.Parent = Body
+
+    local prefixCorner = Instance.new("UICorner")
+    prefixCorner.CornerRadius = UDim.new(0, 5)
+    prefixCorner.Parent = PrefixInput
+
+    local SaveBtn = Button(Body, "SAVE PREFIX", function()
+        if PrefixInput.Text ~= "" then
+            Prefix = PrefixInput.Text
+Use code with caution.
+AddLog("Prefix changed to " .. Prefix)
+end
+end)
+SaveBtn.Size = UDim2.fromOffset(115, 30)
+SaveBtn.Position = UDim2.fromOffset(115, 70)
+end
+local function ShowLogs()
+ClearBody()
+Label(Body, "LOGS", UDim2.fromOffset(300, 25), UDim2.fromOffset(5, 5))
+local output = Label(Body, "", UDim2.new(1, -15, 0, 340), UDim2.fromOffset(5, 35))
+output.AutomaticSize = Enum.AutomaticSize.Y
+output.TextYAlignment = Enum.TextYAlignment.Top
+output.TextWrapped = true
+output.Text = table.concat(Logs, "\n")
+end
+CreateTab("Dashboard", Dashboard)
+CreateTab("Commands", Commands)
+CreateTab("Bot Accounts", BotAccounts)
+CreateTab("Settings", Settings)
+CreateTab("Logs", ShowLogs)
+Dashboard()
+local dragging = false
+local dragStart
+local startPosition
+Top.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 then
+dragging = true
+dragStart = input.Position
+startPosition = Main.Position
+end
+end)
+UserInputService.InputChanged:Connect(function(input)
+if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+local delta = input.Position - dragStart
+Main.Position = UDim2.new(
+startPosition.X.Scale,
+startPosition.X.Offset + delta.X,
+startPosition.Y.Scale,
+startPosition.Y.Offset + delta.Y
+)
+end
+end)
+UserInputService.InputEnded:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 then
+dragging = false
+end
+end)
+AddLog("RHYTHM V1 loaded")
